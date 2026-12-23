@@ -29,11 +29,19 @@ internal fun WordLookupSheet(word: String, sentence: String, languageID: String,
             }
             Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())
                 .padding(28.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                Text(word, style = MaterialTheme.typography.headlineLarge, modifier = Modifier.testTag("word-lookup-word"))
+                val urduWord = shouldUseRtl(languageID, word)
+                val urduSentence = shouldUseRtl(languageID, sentence)
+                RtlTextBlock(urduWord) {
+                    Text(word, style = if (urduWord) rtlTextStyle(MaterialTheme.typography.headlineLarge) else MaterialTheme.typography.headlineLarge,
+                        modifier = Modifier.testTag("word-lookup-word"))
+                }
                 if (languageID == "zh") PinyinHelp(word)
+                if (languageID == "ur") RomanUrduHelp(word)
                 SelectionContainer {
-                    Text(sentence, style = MaterialTheme.typography.titleLarge, color = MuralColors.Secondary,
-                        modifier = Modifier.testTag("word-lookup-sentence"))
+                    RtlTextBlock(urduSentence) {
+                        Text(sentence, style = if (urduSentence) rtlTextStyle(MaterialTheme.typography.titleLarge) else MaterialTheme.typography.titleLarge,
+                            color = MuralColors.Secondary, modifier = Modifier.testTag("word-lookup-sentence"))
+                    }
                 }
                 when {
                     explanation != null -> SelectionContainer {

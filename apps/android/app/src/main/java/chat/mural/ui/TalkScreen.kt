@@ -121,14 +121,16 @@ fun TalkScreen(
     val compact = !scrollPage && maxHeight < 620.dp
     val hasMandarinReading = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
         vm.language.id == "zh" && chat.mural.core.MandarinPinyin.containsHan(caption)
-    val compactReading = compact && hasMandarinReading
+    val hasUrduReading = shouldUseRtl(vm.language.id, caption)
+    val hasReadingAid = hasMandarinReading || hasUrduReading
+    val compactReading = compact && hasReadingAid
     val captionWidth = with(LocalDensity.current) { (maxWidth - 56.dp).roundToPx().coerceAtLeast(1) }
     val longPassage = passage != null && !scrollPage && textMeasurer.measure(
         caption, style = MaterialTheme.typography.headlineSmall,
         constraints = Constraints(maxWidth = captionWidth),
     ).lineCount > 2
     val readingSpace by animateFloatAsState(
-        if (longPassage || hasMandarinReading) 1f else 0f, spring(dampingRatio = 1f, stiffness = 260f), label = "passage reading space",
+        if (longPassage || hasReadingAid) 1f else 0f, spring(dampingRatio = 1f, stiffness = 260f), label = "passage reading space",
     )
     val orbSize = when {
         scrollPage -> 170.dp
@@ -143,11 +145,16 @@ fun TalkScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Surface(color = MuralColors.Butter.copy(alpha = .58f), shape = CircleShape) {
-            Text(
-                vm.selectedTheme?.title ?: vm.language.talkTitle,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = if (compact) 6.dp else 8.dp),
-                style = MaterialTheme.typography.labelMedium, color = MuralColors.Secondary,
-            )
+            val headerTitle = vm.selectedTheme?.title ?: vm.language.talkTitle
+            val rtlHeader = shouldUseRtl(vm.language.id, headerTitle)
+            RtlTextBlock(rtlHeader) {
+                Text(
+                    headerTitle,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = if (compact) 6.dp else 8.dp),
+                    style = if (rtlHeader) rtlTextStyle(MaterialTheme.typography.labelMedium) else MaterialTheme.typography.labelMedium,
+                    color = MuralColors.Secondary,
+                )
+            }
         }
         Spacer(Modifier.height(if (compactReading) 4.dp else if (compact) 8.dp else 24.dp - 16.dp * readingSpace))
         MuralOrb(
@@ -190,21 +197,26 @@ fun TalkScreen(
             verticalArrangement = Arrangement.Center,
         ) {
         Column(
-            modifier = (if (passage == null) Modifier else Modifier.height(with(LocalDensity.current) { 90.dp * fontScale } + (if (hasMandarinReading) 58.dp else 0.dp)).passageScroll(targetScroll).then(targetFollowing))
+            modifier = (if (passage == null) Modifier else Modifier.height(with(LocalDensity.current) { 90.dp * fontScale } + (if (hasReadingAid) 58.dp else 0.dp)).passageScroll(targetScroll).then(targetFollowing))
                 .fillMaxWidth().testTag("target-passage-scroll"),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                if (passage == null) AnnotatedString(caption)
-                else captionLinks(caption, vm.language.id) { word ->
-                    vm.clearLookup(); lookupWord = word; lookupSentence = caption
-                    lookup = true; onLookup(word, caption)
-                },
-                style = if (passage == null) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineSmall,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().testTag("target-caption"),
-            )
+            val rtlCaption = shouldUseRtl(vm.language.id, caption)
+            val captionStyle = if (passage == null) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineSmall
+            RtlTextBlock(rtlCaption) {
+                Text(
+                    if (passage == null) AnnotatedString(caption)
+                    else captionLinks(caption, vm.language.id) { word ->
+                        vm.clearLookup(); lookupWord = word; lookupSentence = caption
+                        lookup = true; onLookup(word, caption)
+                    },
+                    style = if (rtlCaption) rtlTextStyle(captionStyle) else captionStyle,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().testTag("target-caption"),
+                )
+            }
             if (vm.language.id == "zh") PinyinHelp(caption)
+            if (vm.language.id == "ur") RomanUrduHelp(caption)
         }
         if (vm.archive.preferences.meaningVisible) {
             Spacer(Modifier.height(10.dp))
@@ -213,17 +225,23 @@ fun TalkScreen(
                     .fillMaxWidth().testTag("meaning-passage-scroll"),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-            Text(
-                when {
-                    passage == null -> chat.mural.core.MeaningLanguages.greeting(vm.archive.preferences.meaningLanguage)
-                    vm.meaning.isNotBlank() -> vm.meaning
-                    vm.translating -> stringResource(R.string.talk_meaning_loading)
-                    else -> ""
-                },
-                color = MuralColors.Secondary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.testTag("meaning-caption"),
-            )
+            val meaningText = when {
+                passage == null -> chat.mural.core.MeaningLanguages.greeting(vm.archive.preferences.meaningLanguage)
+                vm.meaning.isNotBlank() -> vm.meaning
+                vm.translating -> stringResource(R.string.talk_meaning_loading)
+                else -> ""
+            }
+            val rtlMeaning = (vm.archive.preferences.meaningLanguage == "Urdu" || vm.archive.preferences.meaningLanguage == "Arabic") &&
+                chat.mural.core.UrduRomanization.containsArabicScript(meaningText)
+            RtlTextBlock(rtlMeaning) {
+                Text(
+                    meaningText,
+                    style = if (rtlMeaning) rtlTextStyle(MaterialTheme.typography.bodyLarge) else MaterialTheme.typography.bodyLarge,
+                    color = MuralColors.Secondary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.testTag("meaning-caption"),
+                )
+            }
             if (vm.meaningFailed) {
                 Text(stringResource(if (vm.meaningLimitReached) R.string.talk_meaning_too_long else R.string.talk_meaning_failed), color = MuralColors.Secondary, style = MaterialTheme.typography.bodySmall)
                 if (!vm.meaningLimitReached) MuralTextButton(onClick = vm::retryMeaning) { Text(stringResource(R.string.talk_retry_meaning_button)) }
@@ -231,10 +249,14 @@ fun TalkScreen(
             }
         }
         vm.session?.passages?.lastOrNull { it.speaker == Speaker.user }?.let { user ->
+            val userSnippet = user.text.takeLast(160)
+            val rtlUser = shouldUseRtl(vm.language.id, userSnippet)
             Row(Modifier.padding(top = 3.dp).testTag("user-caption"), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.history_speaker_you), style = MaterialTheme.typography.labelSmall, color = MuralColors.Secondary)
-                Text(user.text.takeLast(160), style = MaterialTheme.typography.bodySmall, color = MuralColors.Secondary,
-                    textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                RtlTextBlock(rtlUser) {
+                    Text(userSnippet, style = if (rtlUser) rtlTextStyle(MaterialTheme.typography.bodySmall) else MaterialTheme.typography.bodySmall,
+                        color = MuralColors.Secondary, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
         if (vm.session?.topics?.lastOrNull()?.sources?.isNotEmpty() == true) {
@@ -330,7 +352,7 @@ fun TalkScreen(
         }
     }
     if (typing) TypedReplySheet(vm.language.name, vm.working, onSendTyped, onDismiss = { typing = false },
-        error = vm.typedReplyError, completedSends = vm.typedRepliesSent, onOpen = { vm.clearTypedReplyError(); vm.noteTypingActivity() }, onTyping = vm::noteTypingActivity)
+        error = vm.typedReplyError, completedSends = vm.typedRepliesSent, onOpen = { vm.clearTypedReplyError(); vm.noteTypingActivity() }, onTyping = vm::noteTypingActivity, languageID = vm.language.id)
     if (lookup) WordLookupSheet(lookupWord, lookupSentence, vm.language.id, vm.lookupResult, vm.lookupError, vm.lookupLoading,
         onDismiss = { vm.clearLookup(); lookup = false; lookupWord = "" })
     transcript?.let { TranscriptDialog(vm, it, onDismiss = { transcript = null }) }
@@ -410,7 +432,7 @@ private fun RoundAction(symbol: MuralSymbol, label: String, selected: Boolean = 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun TypedReplySheet(languageName: String, working: Boolean, onSend: (String) -> Unit, onDismiss: () -> Unit,
-    error: String? = null, completedSends: Int = 0, onOpen: () -> Unit = {}, onTyping: () -> Unit = {}) {
+    error: String? = null, completedSends: Int = 0, onOpen: () -> Unit = {}, onTyping: () -> Unit = {}, languageID: String = "") {
     val initialSends = rememberSaveable { completedSends }
     val sendIntoView = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
     androidx.compose.runtime.LaunchedEffect(error) { if (error != null) sendIntoView.bringIntoView() }
@@ -428,10 +450,13 @@ internal fun TypedReplySheet(languageName: String, working: Boolean, onSend: (St
             }
             Text(stringResource(R.string.talk_typed_reply_subtitle, languageName), color = MuralColors.Secondary,
                 style = MaterialTheme.typography.bodyMedium)
+            val inputDirection = if (languageID == "ur") androidx.compose.ui.text.style.TextDirection.ContentOrRtl
+                else androidx.compose.ui.text.style.TextDirection.Unspecified
             MuralTextField(text, { text = it.take(2_000); onTyping() }, modifier = Modifier.fillMaxWidth().testTag("typed-reply-input").focusRequester(focus).onGloballyPositioned {
                     if (!requestedFocus) { requestedFocus = true; focus.requestFocus() }
                 },
-                minLines = 3, maxLines = 6, label = { Text(stringResource(R.string.talk_typed_reply_field_label)) })
+                minLines = 3, maxLines = 6, label = { Text(stringResource(R.string.talk_typed_reply_field_label)) },
+                textDirection = inputDirection)
             if (error != null) Text(error, color = MuralColors.Secondary, style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.testTag("typed-reply-error"))
             Button(onClick = { onSend(text.trim()) }, enabled = text.isNotBlank() && !working,

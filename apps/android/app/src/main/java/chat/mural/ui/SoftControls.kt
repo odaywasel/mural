@@ -84,10 +84,13 @@ fun MuralTextField(value: String, onValueChange: (String) -> Unit, modifier: Mod
                    maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
                    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
                    visualTransformation: VisualTransformation = VisualTransformation.None,
-                   enabled: Boolean = true) {
+                   enabled: Boolean = true,
+                   textDirection: androidx.compose.ui.text.style.TextDirection = androidx.compose.ui.text.style.TextDirection.Unspecified) {
+    val style = if (textDirection == androidx.compose.ui.text.style.TextDirection.Unspecified) MaterialTheme.typography.bodyLarge
+        else MaterialTheme.typography.bodyLarge.copy(textDirection = textDirection)
     OutlinedTextField(value, onValueChange, modifier, enabled = enabled, label = label, supportingText = supportingText,
         singleLine = singleLine, minLines = minLines, maxLines = maxLines,
-        textStyle = MaterialTheme.typography.bodyLarge, shape = RoundedCornerShape(22.dp),
+        textStyle = style, shape = RoundedCornerShape(22.dp),
         keyboardOptions = keyboardOptions, visualTransformation = visualTransformation,
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = Color.White.copy(alpha = .90f), unfocusedContainerColor = Color.White.copy(alpha = .72f),
@@ -97,11 +100,14 @@ fun MuralTextField(value: String, onValueChange: (String) -> Unit, modifier: Mod
 }
 
 @Composable
-fun MuralSearchField(value: String, onValueChange: (String) -> Unit, placeholder: String) {
+fun MuralSearchField(value: String, onValueChange: (String) -> Unit, placeholder: String,
+                     textDirection: androidx.compose.ui.text.style.TextDirection = androidx.compose.ui.text.style.TextDirection.Unspecified) {
+    val style = if (textDirection == androidx.compose.ui.text.style.TextDirection.Unspecified) MaterialTheme.typography.bodyLarge
+        else MaterialTheme.typography.bodyLarge.copy(textDirection = textDirection)
     OutlinedTextField(value, onValueChange, modifier = Modifier.fillMaxWidth(), singleLine = true,
         placeholder = { Text(placeholder, style = MaterialTheme.typography.bodyLarge) },
         leadingIcon = { MuralIcon(MuralSymbol.Search, Modifier.size(21.dp)) }, shape = CircleShape,
-        textStyle = MaterialTheme.typography.bodyLarge,
+        textStyle = style,
         colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White.copy(alpha = .9f),
             unfocusedContainerColor = Color.White.copy(alpha = .75f), focusedBorderColor = MuralColors.Orange.copy(alpha = .6f),
             unfocusedBorderColor = Color.White, cursorColor = MuralColors.Ink, unfocusedPlaceholderColor = MuralColors.Secondary))

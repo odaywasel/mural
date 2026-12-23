@@ -522,8 +522,15 @@ fun TranscriptDialog(vm: MuralViewModel, session: SessionRecord, onDismiss: () -
                                 }, modifier = Modifier.testTag("report-history-${passage.id}"))
                             }
                         }
-                        SelectionContainer { Text(passage.text) }
+                        SelectionContainer {
+                            val rtlPassage = shouldUseRtl(liveSession.languageID, passage.text)
+                            RtlTextBlock(rtlPassage) {
+                                Text(passage.text, modifier = Modifier.fillMaxWidth(),
+                                    style = if (rtlPassage) rtlTextStyle(MaterialTheme.typography.bodyLarge) else MaterialTheme.typography.bodyLarge)
+                            }
+                        }
                         if (liveSession.languageID == "zh") PinyinHelp(passage.text)
+                        if (liveSession.languageID == "ur") RomanUrduHelp(passage.text)
                         if (passage.speaker == Speaker.user && !vm.isRunning) MuralTextButton(onClick = { correcting = passage }) { Text(stringResource(R.string.history_edit_passage_button)) }
                     }
                 }
@@ -538,18 +545,20 @@ fun TranscriptDialog(vm: MuralViewModel, session: SessionRecord, onDismiss: () -
             }
         }
     }
-    correcting?.let { passage -> CorrectionDialog(passage, onSave = {
+    correcting?.let { passage -> CorrectionDialog(passage, liveSession.languageID, onSave = {
         vm.correctPassage(liveSession.id, passage.id, it); correcting = null
     }, onDismiss = { correcting = null }) }
 }
 
 @Composable
-private fun CorrectionDialog(passage: Passage, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+private fun CorrectionDialog(passage: Passage, languageID: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
     var text by rememberSaveable(passage.id) { mutableStateOf(passage.text) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.history_correction_dialog_title)) },
-        text = { MuralTextField(text, { text = it.take(10_000) }, minLines = 3, maxLines = 9) },
+        text = { MuralTextField(text, { text = it.take(10_000) }, minLines = 3, maxLines = 9,
+            textDirection = if (languageID == "ur") androidx.compose.ui.text.style.TextDirection.ContentOrRtl
+                else androidx.compose.ui.text.style.TextDirection.Unspecified) },
         confirmButton = { Button(onClick = { onSave(text.trim()) }, enabled = text.isNotBlank()) { Text(stringResource(R.string.common_save)) } },
         dismissButton = { MuralTextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
     )

@@ -112,11 +112,15 @@ fun OnboardingScreen(
                             compact -> if (current == 0) 64.dp else 48.dp
                             else -> if (current == 0) 82.dp else 70.dp
                         })) { hello ->
-                        Text(hello, style = when {
+                        val greetingBase = when {
                             compact -> if (current == 0) MaterialTheme.typography.displayMedium else MaterialTheme.typography.displaySmall
                             else -> if (current == 0) MaterialTheme.typography.displayLarge else MaterialTheme.typography.displayMedium
-                        },
-                            modifier = Modifier.testTag("onboarding-greeting"), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                        val rtlGreeting = chat.mural.core.UrduRomanization.containsArabicScript(hello)
+                        RtlTextBlock(rtlGreeting) {
+                            Text(hello, style = if (rtlGreeting) rtlTextStyle(greetingBase) else greetingBase,
+                                modifier = Modifier.testTag("onboarding-greeting"), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
                     }
                     Spacer(Modifier.height(if (compact) 12.dp else 30.dp))
                     if (current == 0) LanguageStep(languageId, compact) { languageId = it }
@@ -155,7 +159,10 @@ private fun LanguageStep(selected: String, compact: Boolean, onSelect: (String) 
             LanguageRegistry.all.forEach { option ->
                 androidx.compose.material3.DropdownMenuItem(text = {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(option.nativeName, style = MaterialTheme.typography.titleMedium)
+                        val rtlName = chat.mural.core.UrduRomanization.containsArabicScript(option.nativeName)
+                        RtlTextBlock(rtlName) {
+                            Text(option.nativeName, style = if (rtlName) rtlTextStyle(MaterialTheme.typography.titleMedium) else MaterialTheme.typography.titleMedium)
+                        }
                         Text(option.settingsTitle, style = MaterialTheme.typography.bodySmall, color = MuralColors.Secondary)
                     }
                 }, onClick = { onSelect(option.id); close() }, modifier = Modifier.testTag("onboarding-language-${option.id}"),

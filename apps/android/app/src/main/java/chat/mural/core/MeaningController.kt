@@ -129,7 +129,7 @@ class MeaningController(
 
     private fun endsSentence(value: String, languageID: String): Boolean {
         val last = value.trimEnd().trimEnd('"', '\'', '”', '’', '»', ')').lastOrNull()
-        return last in setOf('.', '!', '?', '。', '！', '？', '…') ||
+        return last in setOf('.', '!', '?', '。', '！', '？', '…', '۔', '؟') ||
             (languageID == "el" && last in setOf(';', ';'))
     }
 

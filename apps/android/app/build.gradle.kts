@@ -52,6 +52,9 @@ android {
     if (personalDebugKey.exists()) signingConfigs.getByName("debug").storeFile = personalDebugKey
     // Interface tests install as a separate app so they never read or change a learner's data.
     buildTypes {
+        getByName("debug") {
+            applicationIdSuffix = ".urdu"
+        }
         create("voiceVerification") {
             initWith(getByName("debug"))
             applicationIdSuffix = ".verification"

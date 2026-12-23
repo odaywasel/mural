@@ -142,7 +142,10 @@ private fun ThemeCard(theme: ConversationTheme, index: Int, onClick: () -> Unit)
         Column(Modifier.fillMaxWidth().heightIn(min = 180.dp).padding(19.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
             MuralIcon(themeSymbol(theme.id), Modifier.size(31.dp), color = MuralColors.Secondary)
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(theme.title, style = MaterialTheme.typography.titleMedium)
+                val rtlTitle = chat.mural.core.UrduRomanization.containsArabicScript(theme.title)
+                RtlTextBlock(rtlTitle) {
+                    Text(theme.title, style = if (rtlTitle) rtlTextStyle(MaterialTheme.typography.titleMedium) else MaterialTheme.typography.titleMedium)
+                }
                 Text(theme.subtitle, color = MuralColors.Secondary, style = MaterialTheme.typography.bodySmall)
             }
         }
@@ -170,6 +173,8 @@ private fun CurrentTopicDialog(
                         label = { Text(vm.language.topicPlaceholder) },
                         minLines = 2,
                         maxLines = 4,
+                        textDirection = if (vm.language.id == "ur") androidx.compose.ui.text.style.TextDirection.ContentOrRtl
+                            else androidx.compose.ui.text.style.TextDirection.Unspecified,
                     )
                 }
                 item {
@@ -179,7 +184,13 @@ private fun CurrentTopicDialog(
                     }
                 }
                 vm.topicResult?.let { brief ->
-                    item { Text(inlineMarkdown(brief.text), style = MaterialTheme.typography.bodyLarge) }
+                    item {
+                        val rtlBrief = shouldUseRtl(brief.languageID, brief.text)
+                        RtlTextBlock(rtlBrief) {
+                            Text(inlineMarkdown(brief.text),
+                                style = if (rtlBrief) rtlTextStyle(MaterialTheme.typography.bodyLarge) else MaterialTheme.typography.bodyLarge)
+                        }
+                    }
                     if (brief.sources.isNotEmpty()) {
                         item { Text(stringResource(R.string.topics_sources_heading), fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() }) }
                         items(brief.sources.filter { it.safeUrl() != null }) { source ->
@@ -228,7 +239,9 @@ fun WordsScreen(vm: MuralViewModel) {
             }
         }
         item {
-            MuralSearchField(search, { search = it.take(80) }, stringResource(R.string.words_search_placeholder))
+            MuralSearchField(search, { search = it.take(80) }, stringResource(R.string.words_search_placeholder),
+                textDirection = if (vm.language.id == "ur") androidx.compose.ui.text.style.TextDirection.ContentOrLtr
+                    else androidx.compose.ui.text.style.TextDirection.Unspecified)
         }
         if (words.isEmpty()) item {
             Surface(shape = RoundedCornerShape(28.dp), color = MuralColors.Sage) {
@@ -245,7 +258,11 @@ fun WordsScreen(vm: MuralViewModel) {
             Surface(Modifier.fillMaxWidth().clickable { selected = word }, shape = RoundedCornerShape(20.dp), color = MuralColors.Surface) {
                 Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(word.lemma, style = MaterialTheme.typography.titleLarge)
+                        val rtlLemma = word.id.startsWith("ur|") && chat.mural.core.UrduRomanization.containsArabicScript(word.lemma)
+                        RtlTextBlock(rtlLemma) {
+                            Text(word.lemma, modifier = Modifier.fillMaxWidth(),
+                                style = if (rtlLemma) rtlTextStyle(MaterialTheme.typography.titleLarge) else MaterialTheme.typography.titleLarge)
+                        }
                         Text(word.meaning, color = MuralColors.Secondary)
                     }
                     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -278,14 +295,27 @@ private fun WordDialog(word: WordState, onRemove: () -> Unit, onDismiss: () -> U
     Dialog(onDismissRequest = onDismiss) {
         Surface(shape = RoundedCornerShape(28.dp), color = MuralColors.Surface) {
             Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
-                Text(word.lemma, style = MaterialTheme.typography.headlineLarge)
+                val isUrdu = word.id.startsWith("ur|")
+                val rtlLemma = isUrdu && chat.mural.core.UrduRomanization.containsArabicScript(word.lemma)
+                val rtlExample = isUrdu && chat.mural.core.UrduRomanization.containsArabicScript(word.example)
+                RtlTextBlock(rtlLemma) {
+                    Text(word.lemma, modifier = Modifier.fillMaxWidth(),
+                        style = if (rtlLemma) rtlTextStyle(MaterialTheme.typography.headlineLarge) else MaterialTheme.typography.headlineLarge)
+                }
                 if (word.id.startsWith("zh|")) PinyinHelp(word.lemma)
+                if (isUrdu) RomanUrduHelp(word.lemma)
                 Text(word.meaning, style = MaterialTheme.typography.titleLarge, color = MuralColors.Secondary)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     RecallBars(word.bars); Text(wordLabel(word.label))
                 }
                 Text(stringResource(wordExplanationRes(word)))
-                Surface(shape = RoundedCornerShape(18.dp), color = MuralColors.Peach) { Text(stringResource(R.string.words_example_quote, word.example), Modifier.padding(17.dp)) }
+                Surface(shape = RoundedCornerShape(18.dp), color = MuralColors.Peach) {
+                    RtlTextBlock(rtlExample) {
+                        Text(stringResource(R.string.words_example_quote, word.example),
+                            style = if (rtlExample) rtlTextStyle(MaterialTheme.typography.bodyLarge) else MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.fillMaxWidth().padding(17.dp))
+                    }
+                }
                 Text(
                     "${pluralStringResource(R.plurals.words_independent_uses, word.independentCount, word.independentCount)} · ${stringResource(R.string.words_last_seen, formatDate(word.lastSeen))}",
                     style = MaterialTheme.typography.bodySmall,
@@ -454,7 +484,15 @@ private fun FlashcardFace(word: WordState, selected: Boolean, modifier: Modifier
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag(if (preview) "flashcard-preview-proficiency" else "flashcard-proficiency")) {
                 RecallBars(word.bars); Text(wordLabel(word.label), color = MuralColors.Secondary, style = MaterialTheme.typography.bodyMedium)
             }
-            Text(word.lemma, style = MaterialTheme.typography.headlineLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.testTag(if (preview) "flashcard-preview-word" else "flashcard-word"))
+            val isUrduCard = word.id.startsWith("ur|")
+            val rtlCard = isUrduCard && chat.mural.core.UrduRomanization.containsArabicScript(word.lemma)
+            RtlTextBlock(rtlCard) {
+                Text(word.lemma,
+                    style = if (rtlCard) rtlTextStyle(MaterialTheme.typography.headlineLarge) else MaterialTheme.typography.headlineLarge,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.testTag(if (preview) "flashcard-preview-word" else "flashcard-word"))
+            }
+            if (isUrduCard && !preview) RomanUrduHelp(word.lemma, defaultExpanded = false)
             if (back) {
                 Text(word.meaning, style = MaterialTheme.typography.titleLarge, color = MuralColors.Secondary,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.testTag("flashcard-meaning"))

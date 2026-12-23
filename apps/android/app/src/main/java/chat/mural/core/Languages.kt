@@ -320,11 +320,40 @@ object LanguageRegistry {
             "cabin" to ConversationTheme("cabin", "На выходные", "A change of scene", "mountain.2", "Local life", "Plan an imagined weekend in a Russian-speaking setting. Choose a city, coast or countryside together and discuss practical plans.", 2),
             "traditions" to ConversationTheme("traditions", "За столом", "Stay a little longer", "fork.knife", "Local life", "Talk over an imagined meal in a Russian-speaking setting. Compare individual customs without assuming one religion or tradition represents everyone.", 2))
     )
-    val all = listOf(norwegian, spanish, english, french, german, italian, portuguese, mandarin, serbian, greek, tagalog, dutch, russian)
+    private val urdu = LanguageModule(
+        id = "ur",
+        name = "Urdu",
+        nativeName = "اردو",
+        variety = "Pakistan",
+        locale = "ur-PK",
+        greeting = "السلام علیکم!",
+        greetingWord = "سلام",
+        speechGuidance = "Use natural, everyday spoken Urdu as people actually talk in daily life — warm, casual, and conversational rather than overly formal, bookish, or literary Urdu. Pronounce retroflex consonants (ٹ، ڈ، ڑ), aspirated stops (پھ، تھ، کھ، بھ، دھ، گھ), and distinctive Urdu sounds (ق، خ، غ، ز، ژ) clearly and naturally. Use polite آپ by default in friendly adult conversation, and switch to تم only when the learner prefers a closer casual tone. Natural everyday loanwords used in daily Urdu speech (such as کافی، آفس، فون، ویک اینڈ) are completely fine. Accept valid regional accents and Roman Urdu, English, or mixed learner replies as support while keeping your own speech in natural spoken Urdu. Never imitate a caricature or infer pronunciation errors from a transcript alone.",
+        writingGuidance = "Write Urdu strictly in standard Perso-Arabic Urdu script (اردو رسم الخط), never Devanagari/Hindi script and never Roman Urdu in ordinary replies, even if the learner writes in Roman Urdu or Hindi. Use standard Urdu punctuation such as ۔، ؟، ، and !. Keep everyday spoken wording natural and concise for voice flow. Do not append Roman Urdu transliteration or English translations to ordinary replies; the app displays both separately as optional toggles.",
+        lemmaGuidance = "Give vocabulary lemmas in standard Perso-Arabic Urdu script only, never Devanagari, Roman Urdu, or English. Give verbs in the infinitive ending in نا (for example جانا، کھانا، بولنا), nouns in singular dictionary form (for example چائے، گھر، دوست), and adjectives in masculine singular (for example اچھا، ٹھنڈا). Keep useful everyday chunks intact (for example ٹھیک ہے، کوئی بات نہیں، کیا حال ہے). Preserve exact learner quotations unchanged. Omit ambiguous Roman Urdu or English-only tokens rather than claiming independent Urdu production.",
+        topicPlaceholder = "Chai, food, travel, family, everyday life…",
+        lookupUnavailableReply = "میں ابھی یہ چیک نہیں کر سکا۔ اگر آپ چاہیں تو ہم اس موضوع پر عام بات کر سکتے ہیں۔",
+        teachingFocus = listOf(
+            "Greetings, introductions and short everyday phrases such as السلام علیکم، میرا نام… ہے، ٹھیک ہے and شکریہ.",
+            "Everyday questions, grammatical gender, present habitual forms, common postpositions (میں، پر، سے، کو) and polite آپ address.",
+            "Connected stories, past events with تھا/تھی/تھے and نے ergative patterns, future plans and familiar daily situations.",
+            "Reasons and opinions, natural connectors (کیونکہ، لیکن، تو، ویسے), compound verbs and polite requests.",
+            "Hypotheticals, colloquial idioms, subtle register shifts between casual and polite Urdu, and regional variation.",
+            "Flexible extended conversation in natural, effortless spoken Urdu with precise phrasing and tone."
+        ),
+        themeOverrides = mapOf(
+            "coffee" to ConversationTheme("coffee", "چائے یا کافی؟", "Something warm, please", "cup.and.saucer", "Everyday", "Meet a friend at a neighbourhood café or chai dhaba. Order a drink and chat in natural, everyday spoken Urdu.", 0),
+            "groceries" to ConversationTheme("groceries", "بازار چلیں", "A little of everything", "basket", "Everyday", "Shop at an imagined local market. Practise quantities, prices and friendly everyday questions in spoken Urdu.", 2),
+            "travel" to ConversationTheme("travel", "اگلا اسٹاپ", "Find your way", "tram", "Everyday", "Plan an imagined trip together. Practise directions, transport and tickets in everyday Urdu without inventing current schedules or fares.", 1),
+            "cabin" to ConversationTheme("cabin", "ویک اینڈ کا پلان", "A change of scene", "mountain.2", "Local life", "Plan a relaxed weekend away — mountains, city or countryside. Discuss food, travel and plans in natural spoken Urdu.", 2),
+            "traditions" to ConversationTheme("traditions", "کھانے کی میز پر", "Stay a little longer", "fork.knife", "Local life", "Chat over an imagined meal about family routines and everyday customs with nuance, without treating everyone's habits as alike.", 2)
+        )
+    )
+    val all = listOf(norwegian, spanish, english, french, german, italian, portuguese, mandarin, serbian, greek, tagalog, dutch, russian, urdu)
     fun get(id: String) = all.firstOrNull { it.id == id }
 }
 
 object MeaningLanguages {
-    val all = listOf("English", "French", "German", "Spanish", "Norwegian", "Portuguese", "Italian", "Chinese (Simplified)", "Polish", "Arabic", "Ukrainian", "Serbian (Latin)", "Greek", "Tagalog (Filipino)", "Dutch", "Russian")
-    fun greeting(language: String) = mapOf("English" to "Hi!", "French" to "Salut !", "German" to "Hallo!", "Spanish" to "¡Hola!", "Norwegian" to "Hei!", "Portuguese" to "Olá!", "Italian" to "Ciao!", "Chinese (Simplified)" to "你好！", "Chinese" to "你好！", "Polish" to "Cześć!", "Arabic" to "مرحبًا!", "Ukrainian" to "Привіт!", "Serbian (Latin)" to "Zdravo!", "Greek" to "Γεια σου!", "Tagalog (Filipino)" to "Kumusta!", "Dutch" to "Hoi!", "Russian" to "Привет!")[language] ?: "Hi!"
+    val all = listOf("English", "French", "German", "Spanish", "Norwegian", "Portuguese", "Italian", "Chinese (Simplified)", "Polish", "Arabic", "Ukrainian", "Serbian (Latin)", "Greek", "Tagalog (Filipino)", "Dutch", "Russian", "Urdu")
+    fun greeting(language: String) = mapOf("English" to "Hi!", "French" to "Salut !", "German" to "Hallo!", "Spanish" to "¡Hola!", "Norwegian" to "Hei!", "Portuguese" to "Olá!", "Italian" to "Ciao!", "Chinese (Simplified)" to "你好！", "Chinese" to "你好！", "Polish" to "Cześć!", "Arabic" to "مرحبًا!", "Ukrainian" to "Привіт!", "Serbian (Latin)" to "Zdravo!", "Greek" to "Γεια σου!", "Tagalog (Filipino)" to "Kumusta!", "Dutch" to "Hoi!", "Russian" to "Привет!", "Urdu" to "السلام علیکم!")[language] ?: "Hi!"
 }
